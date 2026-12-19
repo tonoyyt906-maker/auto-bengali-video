@@ -3,4 +3,4 @@ edge-tts
 moviepy==1.0.3
 requests
 feedparser
-Pillow
+Pillow==9.5.0
