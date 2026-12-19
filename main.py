@@ -33,13 +33,19 @@ Create 7 to 8 scenes total. Keep search_query strictly 2 to 3 simple English wor
 """
 
 script_text = None
-for script_model in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+last_err = ""
+for script_model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.0-flash", "gemini-2.5-flash"]:
     try:
         response = client.models.generate_content(model=script_model, contents=prompt)
-        script_text = response.text
-        break
-    except Exception:
+        if response and response.text:
+            script_text = response.text
+            break
+    except Exception as e:
+        last_err = str(e)
         time.sleep(2)
+
+if not script_text:
+    raise RuntimeError(f"All script models failed. Last error: {last_err}")
 
 raw_text = script_text.strip().removeprefix("```json").removesuffix("```").strip()
 data = json.loads(raw_text)
@@ -205,5 +211,3 @@ final_video.write_videofile("output.mp4", fps=24, codec="libx264", audio_codec="
 
 tg_base = "".join(["https://", "api.", "telegram.", "org/bot"])
 requests.post(f"{tg_base}{TG_TOKEN}/sendMessage", data={"chat_id": TG_CHAT_ID, "text": f"🎬 আজকের প্রফেশনাল ট্রেন্ডিং ভিডিও তৈরি!\n\n📌 শিরোনাম: {data['title']}\n\n📝 সম্পূর্ণ স্ক্রিপ্ট:\n{data['full_script'][:3500]}"})
-with open("output.mp4", "rb") as video:
-    requests.post(f"{tg_base}{TG_TOKEN}/sendVideo", data={"chat_id": TG_CHAT_ID}, files={"video": video})
