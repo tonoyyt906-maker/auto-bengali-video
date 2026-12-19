@@ -6,7 +6,7 @@ GEMINI_KEY = os.environ["GEMINI_API_KEY"]
 TG_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 TG_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
-trends_url = "https://trends." + "https://google.com"
+trends_url = "".join(["https://", "trends.", "google.", "com/trending/rss?geo=BD"])
 feed = feedparser.parse(trends_url)
 topics = [entry.title for entry in feed.entries[:5]]
 topic_list = ", ".join(topics) if topics else "বাংলাদেশের ক্রিকেটের ইতিহাস"
@@ -27,7 +27,7 @@ Return ONLY valid JSON in this exact format:
 Create 8 to 10 scenes total. Keep Bengali sentences short, emotional, and natural.
 """
 
-response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+response = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
 raw_text = response.text.strip().removeprefix("```json").removesuffix("```").strip()
 data = json.loads(raw_text)
 
@@ -36,7 +36,7 @@ async def generate_audio(text, filename):
     await communicate.save(filename)
 
 clips = []
-img_base = "https://image." + "pollinations.ai/prompt/"
+img_base = "".join(["https://", "image.", "pollinations.", "ai/prompt/"])
 for i, scene in enumerate(data["scenes"]):
     audio_file = f"scene_{i}.mp3"
     img_file = f"scene_{i}.jpg"
@@ -57,7 +57,7 @@ for i, scene in enumerate(data["scenes"]):
 final_video = concatenate_videoclips(clips, method="compose")
 final_video.write_videofile("output.mp4", fps=24, codec="libx264", audio_codec="aac")
 
-tg_base = "https://api." + "telegram.org/bot"
+tg_base = "".join(["https://", "api.", "telegram.", "org/bot"])
 requests.post(f"{tg_base}{TG_TOKEN}/sendMessage", data={
     "chat_id": TG_CHAT_ID,
     "text": f"🎬 আজকের ট্রেন্ডিং ভিডিও তৈরি!\n\n📌 শিরোনাম: {data['title']}\n\n📝 সম্পূর্ণ স্ক্রিপ্ট:\n{data['full_script'][:3500]}"
