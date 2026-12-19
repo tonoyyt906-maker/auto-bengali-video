@@ -4,3 +4,4 @@ moviepy==1.0.3
 requests
 feedparser
 Pillow==9.5.0
+imageio==2.31.1
