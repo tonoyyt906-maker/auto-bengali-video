@@ -1,6 +1,7 @@
-import os, json, requests, feedparser, asyncio, edge_tts
+import os, json, time, requests, feedparser, asyncio, edge_tts
 from google import genai
 from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
+from PIL import Image
 
 GEMINI_KEY = os.environ["GEMINI_API_KEY"]
 TG_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
@@ -39,20 +40,34 @@ clips = []
 img_base = "".join(["https://", "image.", "pollinations.", "ai/prompt/"])
 for i, scene in enumerate(data["scenes"]):
     audio_file = f"scene_{i}.mp3"
-    img_file = f"scene_{i}.jpg"
+    img_file = f"scene_{i}.png"
     
     asyncio.run(generate_audio(scene["narration"], audio_file))
     
     encoded_prompt = requests.utils.quote(scene["image_prompt"])
-    img_url = f"{img_base}{encoded_prompt}?width=1280&height=720&nologo=true"
-    img_resp = requests.get(img_url, timeout=60)
-    with open(img_file, "wb") as f:
-        f.write(img_resp.content)
+    img_url = f"{img_base}{encoded_prompt}?width=1280&height=720&nologo=true&seed={i+10}"
+    
+    saved = False
+    for attempt in range(3):
+        try:
+            img_resp = requests.get(img_url, timeout=45)
+            if img_resp.status_code == 200 and "image" in img_resp.headers.get("Content-Type", ""):
+                with open(img_file, "wb") as f:
+                    f.write(img_resp.content)
+                Image.open(img_file).verify()
+                saved = True
+                break
+        except Exception:
+            time.sleep(3)
+            
+    if not saved:
+        Image.new("RGB", (1280, 720), color=(218, 200, 170)).save(img_file)
         
     audio_clip = AudioFileClip(audio_file)
     img_clip = ImageClip(img_file).set_duration(audio_clip.duration).resize(lambda t: 1 + 0.04 * t)
     video_clip = img_clip.set_audio(audio_clip)
     clips.append(video_clip)
+    time.sleep(2)
 
 final_video = concatenate_videoclips(clips, method="compose")
 final_video.write_videofile("output.mp4", fps=24, codec="libx264", audio_codec="aac")
